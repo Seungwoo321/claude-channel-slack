@@ -1,0 +1,45 @@
+# Slack app manifest for the Claude Code Slack channel plugin.
+# api.slack.com/apps → Create New App → From a manifest → paste this.
+#
+# Grants exactly what server.ts calls: 15 bot scopes, 5 bot events,
+# Socket Mode (no public request URL), and interactivity for the
+# permission-prompt buttons.
+display_information:
+  name: Claude
+  description: Claude Code channel bridge
+  background_color: "#1f1f1f"
+features:
+  bot_user:
+    display_name: Claude
+    always_online: false
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read
+      - channels:history
+      - channels:read
+      - chat:write
+      - files:read
+      - files:write
+      - groups:history
+      - groups:read
+      - im:history
+      - im:read
+      - im:write
+      - mpim:history
+      - mpim:read
+      - reactions:write
+      - users:read
+settings:
+  event_subscriptions:
+    bot_events:
+      - app_mention
+      - message.channels
+      - message.groups
+      - message.im
+      - message.mpim
+  interactivity:
+    is_enabled: true
+  socket_mode_enabled: true
+  org_deploy_enabled: false
+  token_rotation_enabled: false
