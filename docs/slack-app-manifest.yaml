@@ -4,6 +4,14 @@
 # Grants exactly what server.ts calls: 15 bot scopes, 5 bot events,
 # Socket Mode (no public request URL), and interactivity for the
 # permission-prompt buttons.
+#
+# RENAME BEFORE CREATING if anyone else in your workspace already runs one.
+# Slack rejects a second app with a display name already in use, and a
+# channel listing several identical "Claude" members tells nobody which bot
+# belongs to whom. One app serves exactly one person's Claude Code session,
+# so each person creates their own and picks a distinct name — change both
+# `display_information.name` and `features.bot_user.display_name` to
+# something like "Claude (yourname)".
 display_information:
   name: Claude
   description: Claude Code channel bridge
