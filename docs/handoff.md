@@ -34,53 +34,6 @@ Slack 으로 **1:1 포팅**한 Claude Code 채널 플러그인. 기능 대등이
 `.gitignore` 에 `.env` 가 있어 토큰이 레포에 들어갈 위험은 없다. 토큰은
 `~/.claude/channels/slack/.env` (chmod 600) 에 둔다.
 
-## SDI 작업관리 상태
-
-같은 머신의 SDI daemon 을 공유하므로 개인 세션에서도 그대로 보인다.
-
-| 엔티티 | ID |
-|---|---|
-| 프로젝트 | `PROJ-01KZYXDN4CHJ6581G0VY06XKNX` (CCS) |
-| 플랜 | `PLAN-01KZYXH5Y5G2FW7XD6ADBMBQWC` — CCS-1, active |
-| 라운드 | `ROUND-01KZYXNPN81VA0J87Q0C78B8QY` — R1, active, forward-only |
-
-- 요구사항 7건 (REQ-1 내부앱 전제 ~ REQ-7 채널 프로토콜)
-- 시나리오 15건 전량 `confirmed` (SCN-1 페어링 발급 ~ SCN-14 페어링 상한, SCN-15 기동·토큰부재)
-- 결정 3건 — DEC-1 SDI 채택·run-gate 생략 / DEC-2 1:1 포팅 원칙 / DEC-3 아래 참조
-- 태스크 5건 — TASK-2·3·4·5 `done`(시나리오별 `passing@server.ts:줄범위` 증거), **TASK-1 `in_progress`**
-
-### TASK-1 이 in_progress 인 이유 (DEC-3)
-
-`TASK-01KZYXPNNPGEMDP79P125ACQV5` 는 requirement 만 연결된 채 생성돼 `parent_scenario_ids` 가
-비어 있다. `sdi task complete` 는 parent scenario 당 1건의 evidence 를 요구하므로 done 전환이
-불가능하다. 조사 결과 **사후 연결 경로가 존재하지 않는다**:
-
-- `sdi task create --scenario` 는 생성 시점 전용
-- `sdi task relate` 는 task↔task 관계 전용 (scenario 연결 아님)
-- MCP `update_task_evidence` 도 동일하게 400
-- 데몬 REST `/tasks/<id>` — GET 200, PATCH·PUT 모두 405
-
-대체 태스크 생성(원본 cancel)은 실제로 완료한 일을 `cancelled` 로 기록하게 되어 이력이 사실과
-어긋나므로 채택하지 않았다. export/import 주입은 게이트 우회에 준해 배제했다.
-`SCN-01M01JK6E7SE6E2S9CM5Z5AF82`(SCN-15)는 confirmed 로 만들어 뒀으나 위 제약으로 **미연결**이다.
-
-→ 실기기 검증 후 라운드 정리 시점에 함께 처리한다. "기존 태스크에 parent scenario 연결" 경로가
-없다는 점은 `scenario-driven/sdi-plugin` 에 개선 이슈로 낼 후보다.
-
-### 라운드 verdict 의 성격
-
-R1 에는 시나리오 14건이 `passing` 으로 기록돼 있다. 그 증거는 **정적 코드 대조**(`server.ts:줄범위`)이고
-런타임 검증이 아니다 — 실기기 Slack 검증 7항목은 미실시이며, 그 결과는 별도로 반영한다.
-
-증거 앵커는 M-1·M-2 보안수정으로 밀린 뒤 현재 줄번호로 재기록됐다(DEC-4). SCN-15 만 미기록이며,
-이는 DEC-3 의 미연결 제약과 같은 원인이다.
-
-**앵커를 조회할 때는 `sdi round results` 를 본다.** `sdi task list` 의 `evidence_ref` 는 완료 선언
-시점(1,123줄 스냅샷)의 불변 기록이라 현재 파일과 어긋나 있고, SDI 에 완료된 태스크의 evidence 를
-갱신하는 경로가 없어 정정할 수 없다 — `sdi task` 에 reopen 계열 전이가 없고 데몬이
-`INVALID_TRANSITION: task done -> done` 으로 거부한다(DEC-5). DEC-3 과 함께
-`scenario-driven/sdi-plugin` 개선 이슈 후보다.
-
 ## 독립 검증 결과
 
 독립 검증자가 원본 901줄 ↔ 포팅본 1,123줄 전량을 대조했다(원본은
@@ -162,7 +115,6 @@ R1 에는 시나리오 14건이 `passing` 으로 기록돼 있다. 그 증거는
 
 - 커밋 author 가 개인 메일인지 확인한다 (레포 로컬 `user.email`). 회사 메일이 박히면 안 된다.
 - `gh` API 를 쓸 때는 `gh auth switch --user Seungwoo321` 로 신원을 맞춘다.
-- run-gate 는 **사용자 지시로 생략**됐다 (DEC-1).
 - 개인 프로젝트이므로 `/airpilot:commit`·`/push-plugin:push` 는 쓰지 않는다 (일반 git).
 
 ### 3. 선택 사항
@@ -171,7 +123,5 @@ R1 에는 시나리오 14건이 `passing` 으로 기록돼 있다. 그 증거는
 
 ## 주의할 것
 
-- **D21 위임 게이트**: SDI 가 활성인 세션에서는 메인 세션이 뮤테이션 Bash·Write 를 실행할 수 없다.
-  파일 수정·git 명령은 서브에이전트로 위임하거나 사용자가 직접 실행한다. `sdi bypass` 우회는 금지.
 - **토큰을 레포에 넣지 않는다.** `.env` 는 `~/.claude/channels/slack/` 에 chmod 600.
-- 포팅 원칙은 재설계 금지(DEC-2). 원본 방어 로직을 임의로 "개선"하지 않는다.
+- 포팅 원칙은 재설계 금지. 원본 방어 로직을 임의로 "개선"하지 않는다.
